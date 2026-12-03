@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>바코드 + 유통기한 + 발주</title>
+<title>바코드 + 유통기한 + 결품관리</title>
 <style>
 :root{--bg:#eef1f4;--ink:#14202b;--mut:#51606e;--acc:#0b6e4f;--err:#b3261e;--line:#c9d1d9;--warn:#e67e22;--danger:#c0392b}
 *{box-sizing:border-box}
@@ -54,12 +54,12 @@ li button{width:100%;text-align:left;background:#fff;border:2px solid var(--line
 </head>
 <body>
 <main>
-<h1>바코드 + 유통기한 + 발주</h1>
+<h1>바코드 + 유통기한 + 결품관리</h1>
 
 <div class="tabs">
   <button class="tab active" data-tab="scan">바코드 조회</button>
   <button class="tab" data-tab="expiry">유통기한</button>
-  <button class="tab" data-tab="order">발주 요청</button>
+  <button class="tab" data-tab="order">결품관리</button>
 </div>
 
 <!-- 1. 바코드 조회 -->
@@ -135,7 +135,7 @@ li button{width:100%;text-align:left;background:#fff;border:2px solid var(--line
   </div>
 </section>
 
-<!-- 3. 발주 요청 -->
+<!-- 3. 결품관리 -->
 <section id="tab-order">
   <label>사원</label>
   <select id="o_emp"><option value="">사원 선택</option></select>
@@ -161,7 +161,7 @@ li button{width:100%;text-align:left;background:#fff;border:2px solid var(--line
   </div>
 
   <div id="orderAddPanel" class="card hidden" style="margin-top:14px">
-    <strong>발주 제품 추가</strong>
+    <strong>결품 제품 추가</strong>
     
     <button id="btnOrderScan" class="big" style="margin-top:8px">바코드 스캔하기</button>
     <div id="orderCamBox" class="hidden">
@@ -181,11 +181,8 @@ li button{width:100%;text-align:left;background:#fff;border:2px solid var(--line
 
     <label>수량 유형</label>
     <select id="o_unit">
-      <option value="qty">수량 (개)</option>
-      <option value="box">박스</option>
       <option value="remain">잔여수량</option>
-      <option value="soldout">품절</option>
-      <option value="none">품목만 (수량 없음)</option>
+      <option value="soldout">결품</option>
     </select>
     <div id="o_qtyWrap">
       <label>수량</label>
@@ -244,7 +241,7 @@ function daysLeft(dateStr){
 }
 
 function formatUnit(item){
-  if(item.unit==='soldout') return '품절';
+  if(item.unit==='soldout') return '결품';
   if(item.unit==='none') return '';
   if(item.unit==='box') return (item.qty||1)+'박스';
   if(item.unit==='remain') return '잔여 '+(item.qty||1)+'개';
@@ -643,7 +640,7 @@ async function expiryTick(){
   if(eScanning) setTimeout(expiryTick, 80);
 }
 
-// ===== 발주 =====
+// ===== 결품관리 =====
 function renderOrderList(){
   const box=$('orderList');
   if(!ORDER.length){
@@ -660,11 +657,8 @@ function renderOrderList(){
       <div class="small">코드 ${item.code}${unitText ? ' · '+unitText : ''}</div>
       <div class="order-qty">
         <select class="unit-select" data-idx="${idx}">
-          <option value="qty" ${item.unit==='qty'?'selected':''}>수량</option>
-          <option value="box" ${item.unit==='box'?'selected':''}>박스</option>
           <option value="remain" ${item.unit==='remain'?'selected':''}>잔여수량</option>
-          <option value="soldout" ${item.unit==='soldout'?'selected':''}>품절</option>
-          <option value="none" ${item.unit==='none'?'selected':''}>품목만</option>
+          <option value="soldout" ${item.unit==='soldout'?'selected':''}>결품</option>
         </select>
         <button data-idx="${idx}" data-act="minus" ${item.unit==='soldout'||item.unit==='none'?'disabled':''}>-</button>
         <span style="font-weight:800;min-width:22px;text-align:center">${item.unit==='soldout'||item.unit==='none'?'-':(item.qty||1)}</span>
@@ -716,7 +710,7 @@ function setSelectedOrderProduct(p){
 $('btnOrderAdd').onclick=()=>{
   $('orderAddPanel').classList.remove('hidden');
   $('o_search').value=''; $('o_list').innerHTML='';
-  $('o_unit').value='qty'; $('o_qty').value=1;
+  $('o_unit').value='remain'; $('o_qty').value=1;
   $('o_qtyWrap').style.display='block';
   $('o_selected').classList.add('hidden');
   $('orderCamBox').classList.add('hidden');
@@ -763,7 +757,7 @@ $('btnOrderSave').onclick=()=>{
 $('btnCopyOrder').onclick=async()=>{
   if(!ORDER.length){ omsg('담은 제품이 없습니다.','err'); return; }
   const store=getStoreName('o_store','o_storeCustom');
-  let text=`[발주 요청]\n매장: ${store}\n--------------------\n`;
+  let text=`[결품관리]\n매장: ${store}\n--------------------\n`;
   ORDER.forEach(o=>{
     const unitStr = formatUnit(o);
     text += unitStr ? `${o.code}  ${o.name}  ${unitStr}\n` : `${o.code}  ${o.name}\n`;
@@ -784,13 +778,13 @@ $('btnCopyOrder').onclick=async()=>{
 
 $('btnClearOrder').onclick=()=>{
   if(!ORDER.length) return;
-  if(confirm('발주 목록만 비울까요? (매장 선택은 유지됩니다)')){
+  if(confirm('결품관리 목록만 비울까요? (매장 선택은 유지됩니다)')){
     ORDER=[]; saveOrder(ORDER); renderOrderList(); showToast('목록을 비웠습니다');
   }
 };
 
 $('btnResetAll').onclick=()=>{
-  if(!confirm('발주 목록과 매장 선택을 모두 초기화할까요?')) return;
+  if(!confirm('결품관리 목록과 매장 선택을 모두 초기화할까요?')) return;
   ORDER=[]; saveOrder(ORDER);
   localStorage.removeItem(ORDER_SEL_KEY);
   $('o_emp').value='';
@@ -805,7 +799,7 @@ $('btnResetAll').onclick=()=>{
   showToast('전체 초기화 되었습니다');
 };
 
-// 발주용 바코드 스캔
+// 결품관리용 바코드 스캔
 let oStream=null, oScanning=false, oLast='', oStreak=0;
 
 async function startOrderScan(){
